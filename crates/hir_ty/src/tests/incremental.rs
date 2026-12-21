@@ -4,11 +4,11 @@ use base_db::{EditionedFileId, SourceDatabase as _};
 use expect_test::{Expect, expect};
 use hir_def::{
     db::{DefinitionWithBodyId, ModuleDefinitionId},
-    item_tree::ItemTree,
+    item_scope::ItemScope,
 };
 use test_fixture::WithFixture as _;
 
-use crate::{infer::InferenceResult, test_db::TestDatabase, tests::module_definitions};
+use crate::{infer::InferenceResult, test_db::TestDatabase};
 
 #[test]
 fn typing_whitespace_inside_a_function_should_not_invalidate_types() {
@@ -24,8 +24,8 @@ fn foo() {
     execute_assert_events(
         &db,
         || {
-            let module_info = ItemTree::of(&db, file_id);
-            let definitions = module_definitions(&db, file_id, module_info);
+            let module_info = ItemScope::of(&db, file_id);
+            let definitions = module_info.definitions.clone();
             for definition in definitions {
                 if let ModuleDefinitionId::Function(id) = definition {
                     let inference_results =
@@ -70,8 +70,8 @@ fn foo() {
     execute_assert_events(
         &db,
         || {
-            let module_info = ItemTree::of(&db, file_id);
-            let definitions = module_definitions(&db, file_id, module_info);
+            let module_info = ItemScope::of(&db, file_id);
+            let definitions = module_info.definitions.clone();
             for definition in definitions {
                 if let ModuleDefinitionId::Function(id) = definition {
                     let inference_results =
@@ -114,8 +114,8 @@ fn baz() -> i32 {
     execute_assert_events(
         &db,
         || {
-            let module_info = ItemTree::of(&db, file_id);
-            let definitions = module_definitions(&db, file_id, module_info);
+            let module_info = ItemScope::of(&db, file_id);
+            let definitions = module_info.definitions.clone();
             for definition in definitions {
                 if let ModuleDefinitionId::Function(id) = definition {
                     let inference_results =
@@ -176,8 +176,8 @@ fn baz() -> i32 {
     execute_assert_events(
         &db,
         || {
-            let module_info = ItemTree::of(&db, file_id);
-            let definitions = module_definitions(&db, file_id, module_info);
+            let module_info = ItemScope::of(&db, file_id);
+            let definitions = module_info.definitions.clone();
             for definition in definitions {
                 if let ModuleDefinitionId::Function(id) = definition {
                     let inference_results =

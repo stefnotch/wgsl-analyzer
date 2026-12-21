@@ -23,7 +23,8 @@ use hir_def::{
         ExpressionSourceMap, ExpressionStore, ExpressionStoreOwnerId, ExpressionStoreSource,
         SyntheticSyntax,
     },
-    item_tree::{ItemTree, ModuleItemId, Name},
+    item_scope::ItemScope,
+    item_tree::Name,
     signature::{StructSignature, TypeAliasSignature},
     type_specifier::TypeSpecifierId,
 };
@@ -90,8 +91,8 @@ impl<'db> InferPrinter<'db> {
         &self,
         buffer: &mut String,
     ) {
-        let module_info = ItemTree::of(self.db, self.file_id);
-        let mut definitions = module_definitions(self.db, self.file_id, module_info);
+        let module_info = ItemScope::of(self.db, self.file_id);
+        let mut definitions = module_info.definitions.clone();
         definitions.sort_by_key(|definition| text_range_start(*definition, self.db));
         for definition in definitions {
             match definition {
@@ -786,45 +787,6 @@ fn text_range_start(
             .text_range()
             .start(),
     }
-}
-
-fn module_definitions(
-    db: &TestDatabase,
-    file_id: EditionedFileId,
-    item_tree: &hir_def::item_tree::ItemTree,
-) -> Vec<ModuleDefinitionId> {
-    item_tree
-        .top_level_items()
-        .iter()
-        .filter_map(|item| {
-            Some(match item {
-                ModuleItemId::Function(id) => {
-                    ModuleDefinitionId::Function(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::GlobalVariable(id) => {
-                    ModuleDefinitionId::GlobalVariable(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::GlobalConstant(id) => {
-                    ModuleDefinitionId::GlobalConstant(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::Override(id) => {
-                    ModuleDefinitionId::Override(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::GlobalAssertStatement(id) => {
-                    ModuleDefinitionId::GlobalAssertStatement(
-                        Location::new(file_id, *id).intern(db),
-                    )
-                },
-                ModuleItemId::TypeAlias(id) => {
-                    ModuleDefinitionId::TypeAlias(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::Struct(id) => {
-                    ModuleDefinitionId::Struct(Location::new(file_id, *id).intern(db))
-                },
-                ModuleItemId::ImportStatement(_) => return None,
-            })
-        })
-        .collect()
 }
 
 fn ellipsize(
